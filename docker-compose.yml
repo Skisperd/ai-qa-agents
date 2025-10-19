@@ -1,0 +1,133 @@
+version: '3.8'
+
+# ==============================================================================
+# AI QA Agents - Docker Compose Configuration
+# ==============================================================================
+# Este arquivo orquestra todos os serviços necessários para o projeto:
+# - Ollama (LLM local)
+# - Open WebUI (Interface web)
+# - ChromaDB (Vector database para RAG)
+# - Agentes de automação (adicione novos agentes conforme necessário)
+# ==============================================================================
+
+services:
+  # ============================================================================
+  # OLLAMA - Servidor de LLM Local
+  # ============================================================================
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "11434:11434"  # Porta exposta para Continue.dev e agentes
+    volumes:
+      - ollama_data:/root/.ollama          # Armazenamento de modelos
+      - ./scripts:/scripts                  # Scripts de criação de agentes
+      - ./ollama-models:/models             # Modelfiles customizados
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+    networks:
+      - ai_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ============================================================================
+  # OPEN WEBUI - Interface Web para Modelos
+  # ============================================================================
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    ports:
+      - "3000:8080"                        # Web UI
+    volumes:
+      - open_webui_data:/app/backend/data
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - WEBUI_NAME=QA AI Assistant
+      - ENABLE_RAG_WEB_SEARCH=true
+      - RAG_EMBEDDING_MODEL=nomic-embed-text
+      - WEBUI_AUTH=true
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - ai_network
+
+  # ============================================================================
+  # CHROMADB - Vector Database para RAG
+  # ============================================================================
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: chromadb
+    ports:
+      - "8000:8000"                        # API ChromaDB
+    volumes:
+      - chromadb_data:/chroma/chroma
+    environment:
+      - IS_PERSISTENT=TRUE
+      - ANONYMIZED_TELEMETRY=FALSE
+    restart: unless-stopped
+    networks:
+      - ai_network
+
+  # ============================================================================
+  # AGENTES DE AUTOMAÇÃO
+  # ============================================================================
+  # Adicione seus agentes aqui seguindo este template:
+  #
+  # agente-exemplo:
+  #   build: ./agents/agente-exemplo
+  #   container_name: agente-exemplo
+  #   volumes:
+  #     - ./workspace:/workspace           # Workspace compartilhado
+  #     - ./agents/agente-exemplo/memories:/app/memories  # Memórias persistentes
+  #   environment:
+  #     - OLLAMA_URL=http://ollama:11434
+  #     - WORKSPACE_DIR=/workspace
+  #   depends_on:
+  #     ollama:
+  #       condition: service_healthy
+  #   networks:
+  #     - ai_network
+  #   # Opções:
+  #   # command: ["--model", "robot-expert"]
+  #   # stdin_open: true
+  #   # tty: true
+  #
+  # ============================================================================
+
+# ==============================================================================
+# VOLUMES - Armazenamento Persistente
+# ==============================================================================
+volumes:
+  ollama_data:
+    driver: local
+    # Armazena: modelos LLM baixados (llama3.1, codellama, etc)
+
+  open_webui_data:
+    driver: local
+    # Armazena: dados do Open WebUI, conversas, configurações
+
+  chromadb_data:
+    driver: local
+    # Armazena: embeddings vetoriais para RAG
+
+# ==============================================================================
+# NETWORKS - Rede Interna
+# ==============================================================================
+networks:
+  ai_network:
+    driver: bridge
+    # Permite comunicação entre todos os serviços
+    # Exemplo: agente -> ollama:11434, chromadb:8000

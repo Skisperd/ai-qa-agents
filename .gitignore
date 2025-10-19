@@ -1,0 +1,64 @@
+# Data directories (local runtime data)
+data/
+*.tar.gz
+backups/
+
+# Environment files
+.env.local
+.env
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+venv/
+env/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Node
+node_modules/
+package-lock.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Local configs (user-specific)
+.continue/
+.claude/
+
+# Memory data (user-specific)
+**/memories/*.json
+
+# Docker volumes data
+volumes/
+
+# Compiled files
+*.class
+*.dll
+*.exe
+*.o
+*.so
+target/
+bin/
+obj/
+
+# Temporary files
+temp/
+tmp/
+*.tmp

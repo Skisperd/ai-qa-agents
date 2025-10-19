@@ -1,0 +1,95 @@
+# Template Dockerfile para Agentes de Automação QA
+# Substitua [LANGUAGE] pela linguagem (python, csharp, java, etc)
+
+# ============================================================================
+# Para Python
+# ============================================================================
+# FROM python:3.11-slim
+#
+# WORKDIR /app
+#
+# # Copiar requirements
+# COPY requirements.txt .
+# RUN pip install --no-cache-dir -r requirements.txt
+#
+# # Copiar código
+# COPY . .
+#
+# # Comando padrão
+# CMD ["python", "cli.py"]
+
+# ============================================================================
+# Para C# (.NET 8)
+# ============================================================================
+# FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+#
+# WORKDIR /app
+#
+# # Copiar csproj e restaurar
+# COPY *.csproj .
+# RUN dotnet restore
+#
+# # Copiar código e build
+# COPY . .
+# RUN dotnet publish -c Release -o out
+#
+# # Runtime image
+# FROM mcr.microsoft.com/dotnet/runtime:8.0
+# WORKDIR /app
+# COPY --from=build /app/out .
+#
+# ENTRYPOINT ["dotnet", "Agent.dll"]
+
+# ============================================================================
+# Para Java (Maven)
+# ============================================================================
+# FROM maven:3.9-eclipse-temurin-21 AS build
+#
+# WORKDIR /app
+#
+# # Copiar pom.xml e baixar dependências
+# COPY pom.xml .
+# RUN mvn dependency:go-offline
+#
+# # Copiar código e build
+# COPY src ./src
+# RUN mvn package -DskipTests
+#
+# # Runtime image
+# FROM eclipse-temurin:21-jre
+# WORKDIR /app
+# COPY --from=build /app/target/*.jar app.jar
+#
+# ENTRYPOINT ["java", "-jar", "app.jar"]
+
+# ============================================================================
+# Para Node.js/TypeScript
+# ============================================================================
+# FROM node:20-alpine AS build
+#
+# WORKDIR /app
+#
+# # Copiar package files
+# COPY package*.json ./
+# RUN npm ci
+#
+# # Copiar código e build
+# COPY . .
+# RUN npm run build
+#
+# # Runtime image
+# FROM node:20-alpine
+# WORKDIR /app
+# COPY --from=build /app/dist ./dist
+# COPY --from=build /app/node_modules ./node_modules
+# COPY package*.json ./
+#
+# CMD ["node", "dist/index.js"]
+
+# ============================================================================
+# Instruções de Uso:
+# ============================================================================
+# 1. Descomente a seção correspondente à sua linguagem
+# 2. Ajuste os caminhos e comandos conforme necessário
+# 3. Build: docker build -t nome-agente .
+# 4. Run: docker run -it nome-agente
